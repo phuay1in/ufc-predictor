@@ -8,7 +8,41 @@ Predicting UFC fight winners from each fighter's history before the fight, built
 - **Label leak found and removed.** In all 1,229 decisive fights before 2010, the winner is listed in the red corner. This is a data-collection artifact, and it would hand the model the answer. Modeling therefore uses only the **7,352 decisive fights from 2010 on**.
 - **Leakage-free history features** per fighter: win rate, win streak, KO and submission win and loss rates, prior fight count, knockdowns, submission attempts, control time per minute, recent form (last 3 fights), layoff length, and age. Each one is computed only from fights before the one being predicted.
 - **Automated leakage checks** (`tests/`) rebuild every feature from scratch using only earlier fights and confirm the processed data matches.
-- **Baseline:** always picking the majority class (red corner) is right **58.1%** of the time on 2010+ fights. Models are measured against this.
+- **Baseline:** always picking the majority class (red corner) is right **58.1%** of the time on 2010+ fights, and 55.2% on the 2024+ test period. Models are measured against the baseline for the same period.
+- **Result:** the model chosen on validation (random forest) reaches **59.5%** test accuracy against a 55.2% baseline, and log loss of 0.658 against 0.690.
+
+## Data
+
+[UFC-DataLab](https://github.com/komaksym/UFC-DataLab) by komaksym (MIT License), scraped from [ufcstats.com](http://ufcstats.com). Files used:
+
+- `stats_processed_all_bouts.csv`: one row per bout (`;` separator, dates as dd/mm/yyyy).
+- `raw_fighter_details.csv`: fighter profiles, used for date of birth.
+
+Not used: `stats_processed.csv`, because its winner/loser columns give away the label. Also not used: the scorecard files and the merged file.
+
+## Results
+
+Split by date: train before 2022 (5,057 fights), validation 2022–23 (1,010), test 2024+ (1,285). The model was chosen by validation log loss, refit on train + validation, and scored on test once.
+
+| Model (test, 2024+) | Features | Accuracy | Log loss |
+|---|---|---|---|
+| Baseline (always red) | – | 0.552 | 0.690 |
+| **Random forest (chosen on validation)** | all | **0.595** | **0.658** |
+| Logistic regression | all | 0.612 | 0.654 |
+| Gradient boosting | all | 0.581 | 0.676 |
+| Logistic regression | no profile | 0.591 | 0.659 |
+| Random forest | no profile | 0.590 | 0.666 |
+| Gradient boosting | no profile | 0.571 | 0.682 |
+
+- Every model beats the baseline. The chosen model is about 4 points better on accuracy and clearly better on log loss.
+- The standard error of test accuracy is about 1.4 points, so differences between models are mostly noise. Logistic regression scoring highest on test is not a reason to switch, since that would be choosing by test results.
+- "Profile" means height, reach, and age. Those profiles were scraped after careers ended, so this feature set is treated with caution.
+
+## Limitations
+
+- Fighters are matched by name only, so two fighters with the same name would have their histories merged.
+- Profile data (height, reach, date of birth) is a single snapshot, not the value at fight time.
+- Corner assignment carries some information on its own (red is usually the more established fighter), so part of the gain over the baseline is easy signal.
 
 ## Project layout
 
@@ -20,7 +54,8 @@ data/
 notebooks/
   01_explore.ipynb    # data audit: corner artifact, baseline, leakage risks
   02_features.ipynb   # per-fighter history features, saves processed CSV
-  03_modeling.ipynb   # date-based split and models (in progress)
+  03_modeling.ipynb   # date-based split, baseline, LogReg / RF / gradient boosting
+reports/              # validation and test result tables
 tests/
   test_leakage.py     # automated no-leakage and data checks
 ```
@@ -53,5 +88,5 @@ pytest -q
 
 ## Next steps
 
-- Date-based train/test split, with the baseline recomputed on the test period (the red win rate drifts over time).
-- Logistic regression, random forest, and gradient boosting, compared against the 58.1% baseline.
+- `04_analysis`: SHAP feature importance, a calibration plot, and the biggest misses.
+- Optional: Elo ratings, opponent-adjusted stats, and a random red/blue swap experiment.
