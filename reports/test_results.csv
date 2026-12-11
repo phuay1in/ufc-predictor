@@ -3,6 +3,8 @@ Baseline (always red),-,0.552,0.69
 LogReg,all,0.612,0.654
 RandomForest,all,0.595,0.658
 GradBoost,all,0.581,0.676
+XGBoost,all,0.595,0.661
 LogReg,no_profile,0.591,0.659
 RandomForest,no_profile,0.59,0.666
 GradBoost,no_profile,0.571,0.682
+XGBoost,no_profile,0.598,0.663

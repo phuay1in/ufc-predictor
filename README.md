@@ -29,11 +29,14 @@ Split by date: train before 2022 (5,057 fights), validation 2022–23 (1,010), t
 | Baseline (always red) | – | 0.552 | 0.690 |
 | **Random forest (chosen on validation)** | all | **0.595** | **0.658** |
 | Logistic regression | all | 0.612 | 0.654 |
+| XGBoost | all | 0.595 | 0.661 |
 | Gradient boosting | all | 0.581 | 0.676 |
 | Logistic regression | no profile | 0.591 | 0.659 |
 | Random forest | no profile | 0.590 | 0.666 |
+| XGBoost | no profile | 0.598 | 0.663 |
 | Gradient boosting | no profile | 0.571 | 0.682 |
 
+- Random forest and XGBoost were nearly tied on validation (log loss 0.651 vs 0.654). Random forest was chosen by that rule.
 - Every model beats the baseline. The chosen model is about 4 points better on accuracy and clearly better on log loss.
 - The standard error of test accuracy is about 1.4 points, so differences between models are mostly noise. Logistic regression scoring highest on test is not a reason to switch, since that would be choosing by test results.
 - "Profile" means height, reach, and age. Those profiles were scraped after careers ended, so this feature set is treated with caution.
@@ -54,7 +57,7 @@ data/
 notebooks/
   01_explore.ipynb    # data audit: corner artifact, baseline, leakage risks
   02_features.ipynb   # per-fighter history features, saves processed CSV
-  03_modeling.ipynb   # date-based split, baseline, LogReg / RF / gradient boosting
+  03_modeling.ipynb   # date-based split, baseline, LogReg / RF / gradient boosting / XGBoost
 reports/              # validation and test result tables
 tests/
   test_leakage.py     # automated no-leakage and data checks
@@ -79,6 +82,8 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+On macOS, XGBoost also needs OpenMP: `brew install libomp`.
 
 Run the notebooks in order from `notebooks/`, then:
 
