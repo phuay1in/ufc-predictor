@@ -41,10 +41,22 @@ Split by date: train before 2022 (5,057 fights), validation 2022–23 (1,010), t
 - The standard error of test accuracy is about 1.4 points, so differences between models are mostly noise. Logistic regression scoring highest on test is not a reason to switch, since that would be choosing by test results.
 - "Profile" means height, reach, and age. Those profiles were scraped after careers ended, so this feature set is treated with caution.
 
+## What the model learned
+
+From `04_analysis` (2024+ test set):
+
+- **Calibrated probabilities.** The Brier score is 0.233, against 0.249 for the baseline. When the model is 65%+ confident it is right 74% of the time. Below 55% it is a coin flip.
+- **Top features (SHAP):** age difference and each fighter's age, then win rate, KO loss rate, control time, layoff length and win streak. Younger fighters and better records push predictions toward a win.
+- **Missing age doesn't carry over.** Date of birth is missing for 4–6% of fighters before 2024 but for 24–32% in the test set. In training, a missing age went with the other corner winning more often. In test it didn't. Accuracy is 60.5% on fights with complete age data and 58.1% where age is missing. Both are above their baselines (55.4% and 54.9%).
+- **Biggest misses** are mostly fights where one fighter has 0–3 prior UFC fights, plus genuine upsets between veterans.
+
+![Calibration](reports/figures/calibration.png)
+![SHAP importance](reports/figures/shap_importance.png)
+
 ## Limitations
 
 - Fighters are matched by name only, so two fighters with the same name would have their histories merged.
-- Profile data (height, reach, date of birth) is a single snapshot, not the value at fight time.
+- Profile data (height, reach, date of birth) is a single snapshot, not the value at fight time, and its coverage is much lower for recent fighters. That hurts the age features exactly where the model is used.
 - Corner assignment carries some information on its own (red is usually the more established fighter), so part of the gain over the baseline is easy signal.
 
 ## Project layout
@@ -58,7 +70,9 @@ notebooks/
   01_explore.ipynb    # data audit: corner artifact, baseline, leakage risks
   02_features.ipynb   # per-fighter history features, saves processed CSV
   03_modeling.ipynb   # date-based split, baseline, LogReg / RF / gradient boosting / XGBoost
-reports/              # validation and test result tables
+  04_analysis.ipynb   # calibration, SHAP, biggest misses, missing-age check
+reports/              # result tables, SHAP importance, biggest misses
+  figures/            # calibration and SHAP plots
 tests/
   test_leakage.py     # automated no-leakage and data checks
 ```
@@ -93,5 +107,6 @@ pytest -q
 
 ## Next steps
 
-- `04_analysis`: SHAP feature importance, a calibration plot, and the biggest misses.
-- Optional: Elo ratings, opponent-adjusted stats, and a random red/blue swap experiment.
+- Fill in missing dates of birth from another source, or rely on features that don't need profiles.
+- Elo ratings, opponent-adjusted stats, and pre-UFC records for debut fighters.
+- A random red/blue swap experiment to measure how much the model relies on corner assignment.
